@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/home_screen.dart';
+import 'package:flutter_application_1/theme/app_theme.dart';
 import 'models/payment.dart';
 
 void main() {
@@ -20,10 +21,11 @@ class GenTrackApp extends StatelessWidget {
     return MaterialApp(
       title: 'GenTrack',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-      ),
-      home: HomeScreen(),
+      theme: AppTheme.light() ,
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.dark,
+
+      home: const HomeScreen(),
     );
   }
 }
