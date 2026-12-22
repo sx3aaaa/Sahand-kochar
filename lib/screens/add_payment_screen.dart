@@ -1,29 +1,44 @@
 import 'package:flutter/material.dart';
-import '../widgets/category_chips.dart';
 import '../models/payment.dart';
+import '../widgets/category_chips.dart';
 
+// A form for a new payment. Returns the Payment when saved.
 class AddPaymentScreen extends StatefulWidget {
-  const AddPaymentScreen({
-    super.key
-  });
+  const AddPaymentScreen({super.key});
+
   @override
-  State<AddPaymentScreen> createState() => _AddpaymentscreenState();
+  State<AddPaymentScreen> createState() => _AddPaymentScreenState();
 }
 
-
-class _AddpaymentscreenState extends State<AddPaymentScreen> {
+class _AddPaymentScreenState extends State<AddPaymentScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _amountController = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-  String _category = categories[1];
+  String _category = 'Generator';
   DateTime _date = DateTime.now();
+
   @override
   void dispose() {
-    _amountController.dispose();
     _titleController.dispose();
+    _amountController.dispose();
     super.dispose();
   }
-  void save() {
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+      });
+    }
+  }
+
+  void _save() {
     if (!_formKey.currentState!.validate()) return;
     final payment = Payment(
       title: _titleController.text.trim(),
@@ -32,16 +47,12 @@ class _AddpaymentscreenState extends State<AddPaymentScreen> {
       date: _date,
     );
     Navigator.pop(context, payment);
-    final ammount = int.parse(_amountController.text);
-    print('Title: ${_titleController.text}, Amount: $ammount');
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add Payment'),
-      ),
+      appBar: AppBar(title: const Text('Add payment')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -60,6 +71,23 @@ class _AddpaymentscreenState extends State<AddPaymentScreen> {
                 return null;
               },
             ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _amountController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Amount (IQD)',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                final amount = int.tryParse(value ?? '');
+                if (amount == null || amount <= 0) {
+                  return 'Enter a whole number above 0';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _category,
               decoration: const InputDecoration(
@@ -68,10 +96,7 @@ class _AddpaymentscreenState extends State<AddPaymentScreen> {
               ),
               items: [
                 for (final c in categories.sublist(1))
-                  DropdownMenuItem(
-                    value: c,
-                    child: Text(c),
-                  ),
+                  DropdownMenuItem(value: c, child: Text(c)),
               ],
               onChanged: (value) {
                 setState(() {
@@ -85,44 +110,15 @@ class _AddpaymentscreenState extends State<AddPaymentScreen> {
               leading: const Icon(Icons.calendar_today),
               title: Text('Date: ${formatDate(_date)}'),
               trailing: TextButton(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _date,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                  );
-                  if (picked != null) {
-                    setState(() {
-                      _date = picked;
-                    });
-                  }
-                },
+                onPressed: _pickDate,
                 child: const Text('Change'),
               ),
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Amount',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) {
-                final amount = int.tryParse(value ?? '');
-                if (amount == null || amount <= 0) {
-                  return 'Please enter a valid amount';
-                }
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 16),
             FilledButton.icon(
               icon: const Icon(Icons.save),
               label: const Text('Save'),
-              onPressed: save,
+              onPressed: _save,
             ),
           ],
         ),

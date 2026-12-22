@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/payment.dart';
+import '../services/payment_storage.dart';
 import '../widgets/category_chips.dart';
 import '../widgets/payment_list.dart';
 import '../widgets/summary_card.dart';
 import 'payment_details_screen.dart';
 import 'categories_screen.dart';
 import 'add_payment_screen.dart';
+import 'rates_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isDark;
@@ -23,8 +25,26 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   // The state of this screen:
-  final List<Payment> _payments = [...samplePayments];
+  final PaymentStorage _storage = PaymentStorage();
+  List<Payment> _payments = []; // filled by _load()
   String _category = 'All';
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  // Reads the saved payments from the phone.
+  Future<void> _load() async {
+    final loaded = await _storage.load();
+    if (!mounted) return;
+    setState(() {
+      _payments = loaded;
+      _loading = false;
+    });
+  }
 
   // Only the payments of the selected category.
   List<Payment> _filtered() {
@@ -45,15 +65,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Opens the form and waits for the new payment.
   Future<void> _addPayment() async {
     final created = await Navigator.push<Payment>(
       context,
       MaterialPageRoute(builder: (context) => const AddPaymentScreen()),
     );
-    if (!mounted || created == null) return;
+    if (!mounted || created == null) return; // back pressed
     setState(() {
       _payments.insert(0, created);
     });
+    _storage.save(_payments); // save 1 of 3
   }
 
   void _deletePayment(Payment payment) {
@@ -61,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _payments.remove(payment);
     });
+    _storage.save(_payments); // save 2 of 3
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Deleted ${payment.title}'),
@@ -74,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 payment,
               );
             });
+            _storage.save(_payments); // save 3 of 3
           },
         ),
       ),
@@ -117,6 +141,18 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('GenTrack'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.currency_exchange),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      RatesScreen(total: totalOf(_payments)),
+                ),
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.grid_view),
             onPressed: _openCategories,
           ),
@@ -134,25 +170,27 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 600) {
-            return Column(
-              children: [card, chips, Expanded(child: list)],
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 360,
-                child: Column(children: [card, chips]),
-              ),
-              Expanded(child: list),
-            ],
-          );
-        },
-      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 600) {
+                  return Column(
+                    children: [card, chips, Expanded(child: list)],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 360,
+                      child: Column(children: [card, chips]),
+                    ),
+                    Expanded(child: list),
+                  ],
+                );
+              },
+            ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addPayment,
         child: const Icon(Icons.add),

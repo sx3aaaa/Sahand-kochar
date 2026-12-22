@@ -16,7 +16,7 @@ class AboutScreen extends StatelessWidget {
             const Icon(Icons.bolt, size: 72),
             const SizedBox(height: 12),
             Text('GenTrack', style: text.headlineMedium),
-            const Text('Version 0.6'),
+            const Text('Version 0.10'),
             const SizedBox(height: 12),
             const Text('Track your electricity costs.'),
             const SizedBox(height: 24),
